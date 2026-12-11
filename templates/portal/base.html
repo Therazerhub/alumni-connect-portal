@@ -1,0 +1,93 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}AlumniConnect · Placement & Senior Network{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="brand">
+        <span class="brand-mark">AC</span>
+        <span>AlumniConnect</span>
+      </a>
+
+      {% if user.is_authenticated %}
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Overview</a>
+        <a href="{% url 'directory' %}" class="nav-link {% if request.resolver_match.url_name == 'directory' %}active{% endif %}">Directory</a>
+        <a href="{% url 'vacancies' %}" class="nav-link {% if 'vacanc' in request.resolver_match.url_name %}active{% endif %}">Vacancies</a>
+        <a href="{% url 'connections' %}" class="nav-link {% if request.resolver_match.url_name == 'connections' %}active{% endif %}">
+          Network
+          {% if pending_requests_count > 0 %}<span class="nav-badge">{{ pending_requests_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'messages_inbox' %}" class="nav-link {% if 'messages' in request.resolver_match.url_name %}active{% endif %}">
+          Messages
+          {% if unread_messages_count > 0 %}<span class="nav-badge">{{ unread_messages_count }}</span>{% endif %}
+        </a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="{% url 'profile_detail' user.username %}" class="btn btn-secondary btn-sm nav-hide-mobile">
+          {{ user.profile.initials }} · {{ user.profile.get_role_display|truncatewords:1 }}
+        </a>
+        <a href="{% url 'logout' %}" class="btn btn-ghost btn-sm">Sign out</a>
+      </div>
+      {% else %}
+      <div class="nav-actions">
+        <a href="{% url 'login' %}" class="btn btn-ghost btn-sm">Sign in</a>
+        <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Join Portal</a>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="container" style="flex: 1; padding-bottom: 48px;">
+    {% if messages %}
+    <div class="flash-stack" role="status">
+      {% for msg in messages %}
+      <div class="flash {% if 'success' in msg.tags %}flash-success{% endif %}">
+        <span>{{ msg }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <span><strong>AlumniConnect</strong> · College Alumni & Placement Referral Network</span>
+      <span class="mono">Django + SQLite · Built for Senior-Junior Mentorship</span>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.gsap) {
+        const items = document.querySelectorAll('.gsap-stagger');
+        if (items.length) {
+          gsap.from(items, {
+            opacity: 0,
+            y: 14,
+            duration: 0.42,
+            stagger: 0.05,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity'
+          });
+        }
+      }
+    });
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

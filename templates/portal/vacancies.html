@@ -1,0 +1,111 @@
+{% extends 'portal/base.html' %}
+{% block title %}Placement & Referral Vacancies · AlumniConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Placement & Referral Board</h1>
+    <p class="page-subtitle">Openings shared directly by college alumni. Filter by designation, company, or location.</p>
+  </div>
+  <a href="{% url 'vacancy_create' %}" class="btn btn-primary">+ Post Vacancy / Referral</a>
+</div>
+
+<div class="card gsap-stagger" style="margin-bottom: 24px;">
+  <form method="get" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items:end;">
+    <div class="field">
+      <label for="q">Keyword / Skill</label>
+      <input id="q" name="q" class="input" value="{{ q }}" placeholder="e.g. Python, Backend">
+    </div>
+    <div class="field">
+      <label for="designation">Designation</label>
+      <input id="designation" name="designation" class="input" value="{{ designation }}" placeholder="e.g. Software Engineer">
+    </div>
+    <div class="field">
+      <label for="company">Company</label>
+      <input id="company" name="company" list="v-companies" class="input" value="{{ company }}" placeholder="e.g. Google">
+      <datalist id="v-companies">
+        {% for c in companies %}<option value="{{ c }}">{% endfor %}
+      </datalist>
+    </div>
+    <div class="field">
+      <label for="location">Location</label>
+      <input id="location" name="location" list="v-locations" class="input" value="{{ location }}" placeholder="e.g. Bengaluru">
+      <datalist id="v-locations">
+        {% for loc in locations %}<option value="{{ loc }}">{% endfor %}
+      </datalist>
+    </div>
+    <div class="field">
+      <label for="job_type">Type</label>
+      <select id="job_type" name="job_type" class="input">
+        <option value="">All Types</option>
+        <option value="full_time" {% if job_type == 'full_time' %}selected{% endif %}>Full-Time</option>
+        <option value="internship" {% if job_type == 'internship' %}selected{% endif %}>Internship</option>
+        <option value="referral" {% if job_type == 'referral' %}selected{% endif %}>Referral Drive</option>
+      </select>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="submit" class="btn btn-primary" style="flex:1;">Filter</button>
+      <a href="{% url 'vacancies' %}" class="btn btn-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="grid-2">
+  {% for v in vacancies %}
+  <div class="card card-interactive gsap-stagger" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+        <div>
+          <span class="pill pill-dark">{{ v.get_job_type_display }}</span>
+          {% if v.eligible_batches %}
+          <span class="pill">Batches: {{ v.eligible_batches }}</span>
+          {% endif %}
+        </div>
+        {% if v.compensation %}
+        <span class="mono" style="font-size: 13px; font-weight: 700;">{{ v.compensation }}</span>
+        {% endif %}
+      </div>
+
+      <h2 style="font-size: 20px; font-weight: 800; margin-top: 12px;">{{ v.title }}</h2>
+      <div style="font-size: 14px; font-weight: 600; color: var(--ink-muted); margin-top: 2px;">
+        {{ v.company }} · {{ v.location }}
+      </div>
+      <p style="font-size: 14px; color: var(--ink-muted); margin: 12px 0;">{{ v.description|truncatewords:34 }}</p>
+
+      {% if v.skills_list %}
+      <div style="display:flex; flex-wrap:wrap; gap: 6px;">
+        {% for skill in v.skills_list %}<span class="pill">{{ skill }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border);">
+      <a href="{% url 'profile_detail' v.posted_by.username %}" style="display:flex; align-items:center; gap:8px; font-size:13px;">
+        <span class="avatar avatar-sm">{{ v.posted_by.profile.initials }}</span>
+        <span><strong>{{ v.posted_by.profile.full_name }}</strong><br><span style="color:var(--ink-subtle);">Batch {{ v.posted_by.profile.batch_year }}</span></span>
+      </a>
+
+      <div style="display:flex; gap: 8px;">
+        {% if v.posted_by == user %}
+          <form method="post" action="{% url 'vacancy_toggle' v.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">Close Posting</button>
+          </form>
+        {% else %}
+          {% if v.apply_url %}
+          <a href="{{ v.apply_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Apply Link ↗</a>
+          {% endif %}
+          <a href="{% url 'messages_thread' v.posted_by.username %}?vacancy={{ v.id }}" class="btn btn-primary btn-sm">Message Senior</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="card" style="grid-column: 1 / -1; text-align:center; padding: 48px 20px;">
+    <h3 style="font-size: 18px; font-weight: 700;">No vacancies matched your search</h3>
+    <p style="color: var(--ink-muted); margin: 6px 0 16px;">Try broadening your location or company filter, or post a new referral opening.</p>
+    <a href="{% url 'vacancies' %}" class="btn btn-secondary">Show All Vacancies</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

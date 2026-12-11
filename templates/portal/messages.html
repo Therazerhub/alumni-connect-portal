@@ -1,0 +1,157 @@
+{% extends 'portal/base.html' %}
+{% block title %}Messages · AlumniConnect{% endblock %}
+
+{% block content %}
+<div class="page-header" style="padding-bottom: 14px;">
+  <div>
+    <h1 class="page-title">Direct Messages</h1>
+    <p class="page-subtitle">Reach out to seniors for placement guidance, resume reviews, and referrals.</p>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 300px 1fr; gap: 16px; min-height: 560px;">
+  <!-- Conversations Sidebar -->
+  <aside class="card" style="padding: 12px; display:flex; flex-direction:column; gap:6px; overflow-y:auto; max-height: 620px;">
+    <div class="mono" style="font-size: 11px; color: var(--ink-subtle); padding: 6px 8px;">CONVERSATIONS</div>
+    {% for t in threads %}
+    <a href="{% url 'messages_thread' t.peer.username %}"
+       style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; border-radius:10px; border:1px solid {% if active_peer and active_peer.id == t.peer.id %}var(--ink){% else %}transparent{% endif %}; background:{% if active_peer and active_peer.id == t.peer.id %}var(--surface-subtle){% else %}transparent{% endif %};">
+      <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+        <div class="avatar avatar-sm">{{ t.profile.initials }}</div>
+        <div style="min-width:0;">
+          <div style="font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ t.profile.full_name }}</div>
+          <div style="font-size:12px; color:var(--ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ t.last_message.body|truncatechars:28 }}</div>
+        </div>
+      </div>
+      {% if t.unread > 0 %}
+      <span class="nav-badge">{{ t.unread }}</span>
+      {% endif %}
+    </a>
+    {% empty %}
+    <div style="padding: 16px 8px; color: var(--ink-muted); font-size: 13px;">
+      No conversations yet. Pick a senior from the <a href="{% url 'directory' %}" style="text-decoration:underline; color:var(--ink); font-weight:600;">Directory</a> to start chatting.
+    </div>
+    {% endfor %}
+
+    {% if suggested %}
+    <div class="mono" style="font-size: 11px; color: var(--ink-subtle); padding: 14px 8px 4px;">SUGGESTED SENIORS</div>
+    {% for s in suggested %}
+    <a href="{% url 'messages_thread' s.user.username %}" style="display:flex; align-items:center; gap:10px; padding:8px; border-radius:8px;">
+      <div class="avatar avatar-sm">{{ s.initials }}</div>
+      <div style="min-width:0;">
+        <div style="font-weight:600; font-size:13px;">{{ s.full_name }}</div>
+        <div style="font-size:11px; color:var(--ink-muted);">{{ s.company|default:s.get_role_display }}</div>
+      </div>
+    </a>
+    {% endfor %}
+    {% endif %}
+  </aside>
+
+  <!-- Active Thread -->
+  <section class="card" style="padding: 0; display:flex; flex-direction:column; max-height: 620px; overflow:hidden;">
+    {% if active_peer %}
+    <div style="padding: 14px 20px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="avatar avatar-sm">{{ active_profile.initials }}</div>
+        <div>
+          <a href="{% url 'profile_detail' active_peer.username %}" style="font-weight:700;">{{ active_profile.full_name }}</a>
+          <div style="font-size:12px; color:var(--ink-muted);">
+            {{ active_profile.designation|default:active_profile.get_role_display }}{% if active_profile.company %} at {{ active_profile.company }}{% endif %}
+          </div>
+        </div>
+      </div>
+      {% if conn_status == 'connected' %}
+        <span class="pill pill-success">Connected</span>
+      {% else %}
+        <a href="{% url 'profile_detail' active_peer.username %}" class="btn btn-secondary btn-sm">View Profile</a>
+      {% endif %}
+    </div>
+
+    {% if context_vacancy %}
+    <div style="padding: 10px 20px; background: var(--surface-subtle); border-bottom: 1px solid var(--border); font-size: 13px;">
+      <strong>Regarding Vacancy:</strong> {{ context_vacancy.title }} at {{ context_vacancy.company }} ({{ context_vacancy.location }})
+    </div>
+    {% endif %}
+
+    <div id="chat-scroll" style="flex:1; padding: 20px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+      {% for m in chat_messages %}
+      <div data-msg-id="{{ m.id }}" style="display:flex; flex-direction:column; align-items:{% if m.sender == user %}flex-end{% else %}flex-start{% endif %};">
+        {% if m.vacancy %}
+        <span class="mono" style="font-size:11px; color:var(--ink-subtle); margin-bottom:4px;">Re: {{ m.vacancy.title }} · {{ m.vacancy.company }}</span>
+        {% endif %}
+        <div style="max-width:74%; padding:10px 14px; border-radius:14px; font-size:14px; {% if m.sender == user %}background:var(--ink); color:#fff; border-bottom-right-radius:4px;{% else %}background:var(--surface-subtle); color:var(--ink); border:1px solid var(--border); border-bottom-left-radius:4px;{% endif %}">
+          {{ m.body|linebreaksbr }}
+        </div>
+        <span style="font-size:11px; color:var(--ink-subtle); margin-top:4px;">{{ m.created_at|date:"h:i A" }}</span>
+      </div>
+      {% empty %}
+      <div style="margin:auto; text-align:center; color:var(--ink-muted); max-width:340px;">
+        <p style="margin:0; font-weight:600;">Start the conversation with {{ active_profile.full_name }}</p>
+        <p style="margin:6px 0 0; font-size:13px;">Introduce your batch, skills, and ask politely about placement guidance or referrals.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <form id="chat-form" method="post" style="padding: 14px 20px; border-top: 1px solid var(--border); display:flex; gap:10px; background:var(--surface);">
+      {% csrf_token %}
+      {% if context_vacancy %}<input type="hidden" name="vacancy_id" value="{{ context_vacancy.id }}">{% endif %}
+      <input id="chat-input" name="body" class="input" autocomplete="off" required
+             value="{% if context_vacancy %}Hi {{ active_profile.full_name }}, I'm from Batch {{ user.profile.batch_year }}. I'd love to be considered for a referral for the {{ context_vacancy.title }} role at {{ context_vacancy.company }}!{% endif %}"
+             placeholder="Write a message...">
+      <button type="submit" class="btn btn-primary">Send</button>
+    </form>
+    {% else %}
+    <div style="margin:auto; text-align:center; padding:40px; color:var(--ink-muted);">
+      <h3 style="font-size:18px; font-weight:700;">Select a conversation</h3>
+      <p style="margin:6px 0 16px; font-size:14px;">Or browse the alumni directory to message a senior.</p>
+      <a href="{% url 'directory' %}" class="btn btn-primary btn-sm">Open Directory</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if active_peer %}
+<script>
+  const scrollBox = document.getElementById('chat-scroll');
+  if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
+
+  function getLastId() {
+    const nodes = scrollBox.querySelectorAll('[data-msg-id]');
+    if (!nodes.length) return 0;
+    return parseInt(nodes[nodes.length - 1].dataset.msgId, 10) || 0;
+  }
+
+  async function pollMessages() {
+    try {
+      const res = await fetch(`{% url 'messages_poll' active_peer.username %}?after=${getLastId()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.messages && data.messages.length) {
+        data.messages.forEach(m => {
+          if (scrollBox.querySelector(`[data-msg-id="${m.id}"]`)) return;
+          const wrap = document.createElement('div');
+          wrap.dataset.msgId = m.id;
+          wrap.style.cssText = `display:flex;flex-direction:column;align-items:${m.is_mine ? 'flex-end' : 'flex-start'};`;
+          const bubble = document.createElement('div');
+          bubble.style.cssText = m.is_mine
+            ? 'max-width:74%;padding:10px 14px;border-radius:14px;font-size:14px;background:var(--ink);color:#fff;border-bottom-right-radius:4px;'
+            : 'max-width:74%;padding:10px 14px;border-radius:14px;font-size:14px;background:var(--surface-subtle);color:var(--ink);border:1px solid var(--border);border-bottom-left-radius:4px;';
+          bubble.textContent = m.body;
+          const ts = document.createElement('span');
+          ts.style.cssText = 'font-size:11px;color:var(--ink-subtle);margin-top:4px;';
+          ts.textContent = m.time;
+          wrap.appendChild(bubble);
+          wrap.appendChild(ts);
+          scrollBox.appendChild(wrap);
+        });
+        scrollBox.scrollTop = scrollBox.scrollHeight;
+      }
+    } catch (_) {}
+  }
+
+  setInterval(pollMessages, 4000);
+</script>
+{% endif %}
+{% endblock %}

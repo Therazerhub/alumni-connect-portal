@@ -1,0 +1,98 @@
+{% extends 'portal/base.html' %}
+{% block title %}{{ profile.full_name }} · AlumniConnect{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 28px auto;">
+  <div class="card gsap-stagger">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap: 20px;">
+      <div style="display:flex; align-items:center; gap: 18px;">
+        <div class="avatar avatar-lg">
+          {% if profile.avatar %}<img src="{{ profile.avatar.url }}" alt="{{ profile.full_name }}">{% else %}{{ profile.initials }}{% endif %}
+        </div>
+        <div>
+          <div style="display:flex; align-items:center; gap: 8px; flex-wrap:wrap;">
+            <h1 style="font-size: 26px; font-weight: 800;">{{ profile.full_name }}</h1>
+            <span class="pill pill-dark">{{ profile.get_role_display }}</span>
+            {% if profile.is_alumni and profile.open_to_referrals %}
+              <span class="pill pill-success">Open to Referrals</span>
+            {% endif %}
+          </div>
+          <p style="margin: 4px 0 0; font-size: 15px; font-weight: 600;">
+            {{ profile.designation|default:"Student" }}{% if profile.company %} at {{ profile.company }}{% endif %}
+          </p>
+          <p style="margin: 2px 0 0; font-size: 13px; color: var(--ink-muted);">
+            Batch {{ profile.batch_year }} · {{ profile.department }}{% if profile.location %} · {{ profile.location }}{% endif %}
+          </p>
+        </div>
+      </div>
+
+      <div style="display:flex; gap: 8px; flex-wrap:wrap;">
+        {% if conn_status == 'self' %}
+          <a href="{% url 'profile_edit' %}" class="btn btn-primary">Edit Profile</a>
+        {% elif conn_status == 'connected' %}
+          <span class="pill pill-success" style="padding: 8px 14px;">Connected</span>
+          <a href="{% url 'messages_thread' profile.user.username %}" class="btn btn-primary">Message</a>
+        {% elif conn_status == 'pending_sent' %}
+          <span class="pill pill-warn" style="padding: 8px 14px;">Request Pending</span>
+          <a href="{% url 'messages_thread' profile.user.username %}" class="btn btn-secondary">Message</a>
+        {% elif conn_status == 'pending_received' %}
+          <form method="post" action="{% url 'respond_connection' conn_req.id 'accept' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Accept Request</button>
+          </form>
+        {% else %}
+          <a href="{% url 'messages_thread' profile.user.username %}" class="btn btn-secondary">Message</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if conn_status == 'none' or conn_status == 'rejected' %}
+    <form method="post" action="{% url 'send_connection' profile.user.username %}" style="margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); display:flex; gap: 10px; flex-wrap:wrap;">
+      {% csrf_token %}
+      <input name="note" class="input" style="flex: 1; min-width: 240px;" placeholder="Add a short note (e.g. Hi Senior, I'm from Batch 2026 aiming for backend roles...)">
+      <button type="submit" class="btn btn-primary">Send Connection Request</button>
+    </form>
+    {% endif %}
+
+    {% if profile.bio %}
+    <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border);">
+      <div class="mono" style="font-size: 11px; color: var(--ink-subtle); margin-bottom: 6px;">ABOUT</div>
+      <p style="margin: 0; color: var(--ink-muted);">{{ profile.bio }}</p>
+    </div>
+    {% endif %}
+
+    {% if profile.skills_list %}
+    <div style="margin-top: 18px;">
+      <div class="mono" style="font-size: 11px; color: var(--ink-subtle); margin-bottom: 8px;">SKILLS</div>
+      <div style="display:flex; flex-wrap:wrap; gap: 6px;">
+        {% for skill in profile.skills_list %}<span class="pill">{{ skill }}</span>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if profile.linkedin_url or profile.github_url %}
+    <div style="margin-top: 18px; display:flex; gap: 10px;">
+      {% if profile.linkedin_url %}<a href="{{ profile.linkedin_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">LinkedIn ↗</a>{% endif %}
+      {% if profile.github_url %}<a href="{{ profile.github_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">GitHub ↗</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if posted_vacancies %}
+  <div style="margin-top: 24px;">
+    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 12px;">Vacancies Posted by {{ profile.full_name }}</h2>
+    <div class="grid-2">
+      {% for v in posted_vacancies %}
+      <div class="card gsap-stagger">
+        <span class="pill">{{ v.get_job_type_display }}</span>
+        <h3 style="font-size: 17px; font-weight: 700; margin-top: 8px;">{{ v.title }}</h3>
+        <div style="font-size: 13px; color: var(--ink-muted);">{{ v.company }} · {{ v.location }}</div>
+        <p style="font-size: 14px; color: var(--ink-muted); margin: 10px 0;">{{ v.description|truncatewords:25 }}</p>
+        <a href="{% url 'messages_thread' profile.user.username %}?vacancy={{ v.id }}" class="btn btn-primary btn-sm">Request Referral</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

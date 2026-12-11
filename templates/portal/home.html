@@ -1,0 +1,90 @@
+{% extends 'portal/base.html' %}
+{% block title %}AlumniConnect · Connect with Seniors & Land Placements{% endblock %}
+
+{% block content %}
+<section style="padding: 56px 0 40px; border-bottom: 1px solid var(--border);">
+  <div style="max-width: 760px;">
+    <span class="pill pill-dark" style="margin-bottom: 16px;">COLLEGE ALUMNI & PLACEMENT PORTAL</span>
+    <h1 style="font-size: clamp(34px, 5vw, 54px); font-weight: 800; line-height: 1.06; margin-bottom: 16px;">
+      Connect directly with college seniors. Get referrals, not ghosted.
+    </h1>
+    <p style="font-size: 17px; color: var(--ink-muted); max-width: 620px; margin: 0 0 28px;">
+      Search verified alumni by <strong>designation</strong>, <strong>company</strong>, or <strong>location</strong>. Send a LinkedIn-style connection request, explore live placement vacancies, and message seniors directly.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:12px;">
+      <a href="{% url 'register' %}" class="btn btn-primary">Create Your Profile</a>
+      <a href="{% url 'login' %}" class="btn btn-secondary">Sign In / Live Demo Accounts</a>
+    </div>
+  </div>
+
+  <div class="grid-4" style="margin-top: 40px;">
+    <div class="card gsap-stagger">
+      <div class="mono" style="font-size: 12px; color: var(--ink-subtle);">VERIFIED ALUMNI</div>
+      <div class="tabular" style="font-size: 32px; font-weight: 800; margin-top: 6px;">{{ alumni_count }}</div>
+    </div>
+    <div class="card gsap-stagger">
+      <div class="mono" style="font-size: 12px; color: var(--ink-subtle);">ACTIVE VACANCIES</div>
+      <div class="tabular" style="font-size: 32px; font-weight: 800; margin-top: 6px;">{{ vacancy_count }}</div>
+    </div>
+    <div class="card gsap-stagger">
+      <div class="mono" style="font-size: 12px; color: var(--ink-subtle);">NEW BATCH STUDENTS</div>
+      <div class="tabular" style="font-size: 32px; font-weight: 800; margin-top: 6px;">{{ student_count }}</div>
+    </div>
+    <div class="card gsap-stagger">
+      <div class="mono" style="font-size: 12px; color: var(--ink-subtle);">CONNECTIONS MADE</div>
+      <div class="tabular" style="font-size: 32px; font-weight: 800; margin-top: 6px;">{{ connection_count }}</div>
+    </div>
+  </div>
+</section>
+
+<section style="padding: 40px 0;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px;">
+    <h2 style="font-size: 20px; font-weight: 700;">Seniors Ready to Mentor</h2>
+    <a href="{% url 'login' %}" class="btn btn-ghost btn-sm">Sign in to connect →</a>
+  </div>
+  <div class="grid-3">
+    {% for alum in featured_alumni %}
+    <div class="card card-interactive gsap-stagger">
+      <div style="display:flex; align-items:center; gap: 12px;">
+        <div class="avatar">{{ alum.initials }}</div>
+        <div>
+          <div style="font-weight: 700;">{{ alum.full_name }}</div>
+          <div style="font-size: 13px; color: var(--ink-muted);">Batch of {{ alum.batch_year }} · {{ alum.department }}</div>
+        </div>
+      </div>
+      <div style="margin-top: 14px; font-size: 14px;">
+        <div style="font-weight: 600;">{{ alum.designation|default:"Alumni" }}</div>
+        <div style="color: var(--ink-muted);">{{ alum.company|default:"—" }} · {{ alum.location|default:"Remote" }}</div>
+      </div>
+      {% if alum.open_to_referrals %}
+      <div style="margin-top: 12px;">
+        <span class="pill pill-success">Open to Referrals</span>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if featured_vacancies %}
+<section style="padding: 8px 0 24px;">
+  <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 18px;">Latest Placement & Referral Openings</h2>
+  <div class="grid-2">
+    {% for v in featured_vacancies %}
+    <div class="card gsap-stagger">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+        <div>
+          <span class="pill">{{ v.get_job_type_display }}</span>
+          <h3 style="font-size: 17px; font-weight: 700; margin-top: 8px;">{{ v.title }}</h3>
+          <div style="font-size: 14px; color: var(--ink-muted);">{{ v.company }} · {{ v.location }}</div>
+        </div>
+        {% if v.compensation %}
+        <span class="mono" style="font-size: 13px; font-weight: 600;">{{ v.compensation }}</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

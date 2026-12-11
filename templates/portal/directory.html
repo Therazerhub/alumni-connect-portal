@@ -1,0 +1,123 @@
+{% extends 'portal/base.html' %}
+{% block title %}Alumni & Student Directory · AlumniConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Alumni & Batch Directory</h1>
+    <p class="page-subtitle">Search seniors by designation, company, location, or skills and send a connection request.</p>
+  </div>
+  <span class="pill tabular">{{ cards|length }} match{{ cards|length|pluralize:"es" }}</span>
+</div>
+
+<div class="card gsap-stagger" style="margin-bottom: 24px;">
+  <form method="get" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items:end;">
+    <div class="field">
+      <label for="q">Name or Skill</label>
+      <input id="q" name="q" class="input" value="{{ q }}" placeholder="e.g. Rohan, Python">
+    </div>
+    <div class="field">
+      <label for="designation">Designation</label>
+      <input id="designation" name="designation" list="designation-list" class="input" value="{{ designation }}" placeholder="e.g. Software Engineer">
+      <datalist id="designation-list">
+        {% for d in designations %}<option value="{{ d }}">{% endfor %}
+      </datalist>
+    </div>
+    <div class="field">
+      <label for="company">Company Name</label>
+      <input id="company" name="company" list="company-list" class="input" value="{{ company }}" placeholder="e.g. Google, Razorpay">
+      <datalist id="company-list">
+        {% for c in companies %}<option value="{{ c }}">{% endfor %}
+      </datalist>
+    </div>
+    <div class="field">
+      <label for="location">Location</label>
+      <input id="location" name="location" list="location-list" class="input" value="{{ location }}" placeholder="e.g. Bengaluru, Remote">
+      <datalist id="location-list">
+        {% for loc in locations %}<option value="{{ loc }}">{% endfor %}
+      </datalist>
+    </div>
+    <div class="field">
+      <label for="role">Role</label>
+      <select id="role" name="role" class="input">
+        <option value="">All Members</option>
+        <option value="alumni" {% if role == 'alumni' %}selected{% endif %}>Alumni (Seniors)</option>
+        <option value="student" {% if role == 'student' %}selected{% endif %}>Students (New Batch)</option>
+      </select>
+    </div>
+    <div style="display:flex; gap: 8px;">
+      <button type="submit" class="btn btn-primary" style="flex:1;">Filter</button>
+      <a href="{% url 'directory' %}" class="btn btn-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="grid-3">
+  {% for item in cards %}
+  {% with p=item.profile %}
+  <div class="card card-interactive gsap-stagger" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+    <div>
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap: 10px;">
+        <div style="display:flex; align-items:center; gap: 12px;">
+          <div class="avatar">
+            {% if p.avatar %}<img src="{{ p.avatar.url }}" alt="{{ p.full_name }}">{% else %}{{ p.initials }}{% endif %}
+          </div>
+          <div>
+            <a href="{% url 'profile_detail' p.user.username %}" style="font-weight: 700; font-size: 16px;">{{ p.full_name }}</a>
+            <div style="font-size: 12px; color: var(--ink-muted);">
+              {{ p.get_role_display }} · Batch {{ p.batch_year }}
+            </div>
+          </div>
+        </div>
+        {% if p.is_alumni and p.open_to_referrals %}
+          <span class="pill pill-success">Referrals</span>
+        {% endif %}
+      </div>
+
+      <div style="margin-top: 14px; font-size: 14px;">
+        <div style="font-weight: 600;">{{ p.designation|default:"Student" }}</div>
+        <div style="color: var(--ink-muted);">
+          {{ p.company|default:p.department }}{% if p.location %} · {{ p.location }}{% endif %}
+        </div>
+      </div>
+
+      {% if p.skills_list %}
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top: 12px;">
+        {% for skill in p.skills_list|slice:":4" %}
+          <span class="pill">{{ skill }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div style="display:flex; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border);">
+      {% if item.conn_status == 'connected' %}
+        <span class="pill pill-success" style="padding: 6px 10px;">Connected</span>
+        <a href="{% url 'messages_thread' p.user.username %}" class="btn btn-primary btn-sm" style="flex:1;">Message</a>
+      {% elif item.conn_status == 'pending_sent' %}
+        <span class="pill pill-warn" style="padding: 6px 10px;">Request Sent</span>
+        <a href="{% url 'profile_detail' p.user.username %}" class="btn btn-secondary btn-sm" style="flex:1;">View Profile</a>
+      {% elif item.conn_status == 'pending_received' %}
+        <form method="post" action="{% url 'respond_connection' item.conn_req.id 'accept' %}" style="flex:1;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Accept</button>
+        </form>
+      {% else %}
+        <form method="post" action="{% url 'send_connection' p.user.username %}" style="flex:1;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Connect</button>
+        </form>
+        <a href="{% url 'profile_detail' p.user.username %}" class="btn btn-secondary btn-sm">Profile</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endwith %}
+  {% empty %}
+  <div class="card" style="grid-column: 1 / -1; text-align:center; padding: 48px 20px;">
+    <h3 style="font-size: 18px; font-weight: 700;">No profiles matched your filters</h3>
+    <p style="color: var(--ink-muted); margin: 6px 0 16px;">Try clearing one of the designation, company, or location filters.</p>
+    <a href="{% url 'directory' %}" class="btn btn-secondary">Clear Filters</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

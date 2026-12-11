@@ -1,0 +1,80 @@
+{% extends 'portal/base.html' %}
+{% block title %}Edit Profile · AlumniConnect{% endblock %}
+
+{% block content %}
+<div style="max-width: 720px; margin: 28px auto;">
+  <div class="card gsap-stagger">
+    <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 6px;">Edit your profile</h1>
+    <p style="color: var(--ink-muted); font-size: 14px; margin: 0 0 20px;">Keep your designation, company, and location up to date so peers can discover you.</p>
+
+    <form method="post" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:16px;">
+      {% csrf_token %}
+      <div class="grid-2">
+        <div class="field">
+          <label for="id_full_name">Full Name</label>
+          {{ form.full_name }}
+        </div>
+        <div class="field">
+          <label for="id_role">Role</label>
+          {{ form.role }}
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="id_batch_year">Batch Year</label>
+          {{ form.batch_year }}
+        </div>
+        <div class="field">
+          <label for="id_department">Department</label>
+          {{ form.department }}
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="id_designation">Designation</label>
+          {{ form.designation }}
+        </div>
+        <div class="field">
+          <label for="id_company">Company</label>
+          {{ form.company }}
+        </div>
+        <div class="field">
+          <label for="id_location">Location</label>
+          {{ form.location }}
+        </div>
+      </div>
+      <div class="field">
+        <label for="id_skills">Skills (comma-separated)</label>
+        {{ form.skills }}
+      </div>
+      <div class="field">
+        <label for="id_bio">Bio</label>
+        {{ form.bio }}
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="id_linkedin_url">LinkedIn URL</label>
+          {{ form.linkedin_url }}
+        </div>
+        <div class="field">
+          <label for="id_github_url">GitHub URL</label>
+          {{ form.github_url }}
+        </div>
+      </div>
+      <div class="grid-2" style="align-items:center;">
+        <div class="field">
+          <label for="id_avatar">Profile Photo</label>
+          {{ form.avatar }}
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:600; font-size:14px; cursor:pointer;">
+          {{ form.open_to_referrals }} Open to giving placement referrals
+        </label>
+      </div>
+      <div style="display:flex; gap:10px; margin-top: 6px;">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="{% url 'profile_detail' user.username %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

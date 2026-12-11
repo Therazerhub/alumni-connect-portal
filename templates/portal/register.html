@@ -1,0 +1,82 @@
+{% extends 'portal/base.html' %}
+{% block title %}Create Profile · AlumniConnect{% endblock %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 36px auto;">
+  <div class="card gsap-stagger">
+    <h1 style="font-size: 26px; font-weight: 800; margin-bottom: 6px;">Create your portal profile</h1>
+    <p style="color: var(--ink-muted); font-size: 14px; margin: 0 0 22px;">Join as a current student seeking placements or an alumni senior offering mentorship & referrals.</p>
+
+    {% if form.errors %}
+    <div style="padding: 12px; border-radius: 8px; background: var(--danger-bg); color: var(--danger-ink); font-size: 13px; margin-bottom: 16px;">
+      {{ form.errors }}
+    </div>
+    {% endif %}
+
+    <form method="post" style="display:flex; flex-direction:column; gap:16px;">
+      {% csrf_token %}
+      <div class="grid-2">
+        <div class="field">
+          <label for="id_full_name">Full Name *</label>
+          <input id="id_full_name" name="full_name" class="input" required value="{{ form.full_name.value|default:'' }}" placeholder="e.g. Priya Sharma">
+        </div>
+        <div class="field">
+          <label for="id_role">I am a *</label>
+          <select id="id_role" name="role" class="input">
+            <option value="student" {% if form.role.value == 'student' %}selected{% endif %}>Student (New Batch)</option>
+            <option value="alumni" {% if form.role.value == 'alumni' %}selected{% endif %}>Alumni (Senior)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="id_username">Username *</label>
+          <input id="id_username" name="username" class="input" required value="{{ form.username.value|default:'' }}" placeholder="priya_2026">
+        </div>
+        <div class="field">
+          <label for="id_email">College / Work Email *</label>
+          <input id="id_email" name="email" type="email" class="input" required value="{{ form.email.value|default:'' }}" placeholder="priya@college.edu">
+        </div>
+        <div class="field">
+          <label for="id_password">Password *</label>
+          <input id="id_password" name="password" type="password" class="input" required placeholder="Min 6 chars">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="id_batch_year">Graduation Batch Year *</label>
+          <input id="id_batch_year" name="batch_year" type="number" class="input" required value="{{ form.batch_year.value|default:'2026' }}">
+        </div>
+        <div class="field">
+          <label for="id_department">Department / Branch *</label>
+          <input id="id_department" name="department" class="input" required value="{{ form.department.value|default:'Computer Science' }}">
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="id_designation">Designation / Role</label>
+          <input id="id_designation" name="designation" class="input" value="{{ form.designation.value|default:'' }}" placeholder="e.g. Software Engineer">
+        </div>
+        <div class="field">
+          <label for="id_company">Company (or Target)</label>
+          <input id="id_company" name="company" class="input" value="{{ form.company.value|default:'' }}" placeholder="e.g. Razorpay">
+        </div>
+        <div class="field">
+          <label for="id_location">Location</label>
+          <input id="id_location" name="location" class="input" value="{{ form.location.value|default:'' }}" placeholder="e.g. Bengaluru">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="id_skills">Skills (comma-separated)</label>
+        <input id="id_skills" name="skills" class="input" value="{{ form.skills.value|default:'' }}" placeholder="Python, Django, SQL, React">
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top: 6px;">Create Profile & Enter Portal</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
