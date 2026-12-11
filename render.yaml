@@ -2,11 +2,10 @@ services:
   - type: web
     name: alumni-connect-portal
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
     startCommand: gunicorn alumni_core.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /
-    preDeployCommand: python populate_demo.py
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.3
